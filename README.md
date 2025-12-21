@@ -2,6 +2,34 @@
 
 A modern e-commerce backstage management system built with Vue 3, TypeScript, and Vite.
 
+## Table of Contents
+
+- [Tech Stack](#tech-stack)
+- [Recommended IDE Setup](#recommended-ide-setup)
+- [Recommended Browser Setup](#recommended-browser-setup)
+- [Type Support for `.vue` Imports in TS](#type-support-for-vue-imports-in-ts)
+- [Customize Configuration](#customize-configuration)
+- [Project Setup](#project-setup)
+  - [Compile and Hot-Reload for Development](#compile-and-hot-reload-for-development)
+  - [Type-Check, Compile and Minify for Production](#type-check-compile-and-minify-for-production)
+  - [Run Unit Tests](#run-unit-tests-with-vitest)
+  - [Run End-to-End Tests](#run-end-to-end-tests-with-playwright)
+  - [Lint](#lint-with-eslint)
+- [Deployment](#deployment)
+  - [GitHub Pages](#github-pages)
+  - [Router Configuration](#router-configuration)
+  - [Vite Configuration](#vite-configuration)
+  - [Deploy Steps](#deploy-steps)
+  - [Important Notes](#important-notes)
+- [HTTP Services](#http-services)
+  - [API Response Format](#api-response-format)
+  - [Usage](#usage)
+  - [Error Handling](#error-handling)
+- [Logging](#logging)
+  - [Environment Behavior](#environment-behavior)
+  - [Available Loggers](#available-loggers)
+  - [Log Levels](#log-levels)
+
 ## Tech Stack
 
 - **Framework**: Vue 3 + TypeScript
@@ -10,6 +38,7 @@ A modern e-commerce backstage management system built with Vue 3, TypeScript, an
 - **State Management**: Pinia
 - **Router**: Vue Router (Hash Mode)
 - **HTTP Client**: Axios
+- **Logging**: Consola
 - **Testing**: Vitest + Playwright
 - **Code Quality**: ESLint + Oxlint + Prettier
 
@@ -157,16 +186,103 @@ sh deploy.sh
 - ⚠️ **Do NOT modify `base: './'`** - Static assets will fail to load
 - ⚠️ **Ensure `.env.production` has the correct API endpoint**
 
-## Environment Variables
+## HTTP Services
 
-The project uses `.env` files for environment-specific configuration:
+The project uses a type-safe HTTP client service built on Axios with automatic error handling and response unwrapping.
 
-```sh
-# .env.production
-VITE_BASE_API=https://nocodenolife.net/richiea1y/  # Backend API endpoint
+### API Response Format
+
+All backend API responses follow this standard format:
+
+```typescript
+type ApiResponse<T> = {
+  Code: number      // Status code (200 for success)
+  Msg: string       // Message or error description
+  Data: T           // Actual data payload
+  TotalCount: number // Total count for paginated results
+}
 ```
 
-**Note**:
-- `.env.local` files are not committed to Git (for local development)
-- Production deployment uses `.env.production` configuration
-- All Vite environment variables must be prefixed with `VITE_`
+### Usage
+
+**Option 1: `request()` - Recommended for most cases**
+
+Automatically unwraps responses and returns data directly:
+
+```typescript
+import { request } from '@/services/request'
+
+// Simple GET - returns User[] directly
+const users = await request<User[]>({
+  method: 'GET',
+  url: '/users'
+})
+
+// POST with data
+const newUser = await request<User>({
+  method: 'POST',
+  url: '/users',
+  data: { name: 'John Doe' }
+})
+```
+
+**Option 2: `httpClient` - For advanced control**
+
+Use when you need access to headers, status codes, or other response metadata:
+
+```typescript
+import { httpClient } from '@/services/request'
+
+// Access response headers
+const response = await httpClient.get<ApiResponse<User[]>>('/users')
+console.log(response.headers['x-rate-limit'])
+console.log(response.data.Data) // User[]
+```
+
+### Error Handling
+
+The service automatically handles common HTTP errors:
+- **401**: Unauthorized (auto logout planned)
+- **403**: Forbidden
+- **404**: Not Found
+- **422**: Validation Error
+- **500**: Internal Server Error
+
+All errors are logged via the HTTP logger in development and production.
+
+## Logging
+
+The project uses Consola for production-safe, environment-aware logging.
+
+### Environment Behavior
+
+- **Development**: Shows all logs including debug messages (level 4)
+- **Production**: Only shows warnings and errors (level 1)
+
+### Available Loggers
+
+```typescript
+import { logger, httpLogger } from '@/shared/utils/logger'
+
+// General application logging
+logger.debug('Debugging info', { userId: 123 })  // Dev only
+logger.info('User logged in')                    // Dev only
+logger.warn('Deprecated API used')               // Dev + Prod
+logger.error('Failed to fetch data', error)      // Dev + Prod
+
+// HTTP-specific logging (auto-tagged with [HTTP])
+httpLogger.info('API request completed', {
+  method: 'GET',
+  url: '/api/users',
+  duration: 234
+})
+```
+
+### Log Levels
+
+- **0**: Fatal and Error
+- **1**: Warnings ← Production default
+- **2**: Normal logs
+- **3**: Informational logs
+- **4**: Debug logs ← Development default
+- **5**: Trace logs

@@ -69,7 +69,7 @@ export type ApiResponse<T> = {
  * ```
  */
 export const httpClient: AxiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+  baseURL: import.meta.env.VITE_BASE_API,
   timeout: 30000,
 })
 
