@@ -5,6 +5,7 @@ import axios, {
   type AxiosResponse,
   // type InternalAxiosRequestConfig,
 } from 'axios'
+import { httpLogger } from '@/shared/utils/logger'
 // import { useUserStore } from '@/stores/user'
 // import router from '@/router'
 
@@ -51,20 +52,20 @@ export type ApiResponse<T> = {
  *
  * // When you need to access response headers
  * const response = await httpClient.get<ApiResponse<User[]>>('/users')
- * console.log(response.headers['x-rate-limit'])
- * console.log(response.status) // 200
- * console.log(response.data.Data) // User[]
+ * logger.debug(response.headers['x-rate-limit'])
+ * logger.debug(response.status) // 200
+ * logger.debug(response.data.Data) // User[]
  *
  * // When you need to check status code manually
  * const response = await httpClient.post<ApiResponse<User>>('/users', userData)
  * if (response.status === 201) {
- *   console.log('User created:', response.data.Data)
+ *   logger.info('User created:', response.data.Data)
  * }
  *
  * // When you need config or other AxiosResponse properties
  * const response = await httpClient.get<ApiResponse<any>>('/data')
- * console.log(response.config.url)
- * console.log(response.statusText)
+ * logger.debug(response.config.url)
+ * logger.debug(response.statusText)
  * ```
  */
 export const httpClient: AxiosInstance = axios.create({
@@ -86,13 +87,13 @@ httpClient.interceptors.response.use(
 
       switch (status) {
         case 400:
-          console.error('Bad Request (400):', data?.Msg || error.message)
+          httpLogger.error('Bad Request (400):', data?.Msg || error.message)
           // 可選：顯示通用錯誤訊息
           // toast.error(data?.Msg || '請求格式錯誤')
           break
 
         case 401:
-          console.error('Unauthorized (401):', data?.Msg || error.message)
+          httpLogger.error('Unauthorized (401):', data?.Msg || error.message)
           // 自動處理登出
           // const userStore = useUserStore()
           // userStore.clearUser()
@@ -101,36 +102,36 @@ httpClient.interceptors.response.use(
           break
 
         case 403:
-          console.error('Forbidden (403):', data?.Msg || error.message)
+          httpLogger.error('Forbidden (403):', data?.Msg || error.message)
           // toast.error('您沒有權限執行此操作')
           break
 
         case 404:
-          console.error('Not Found (404):', data?.Msg || error.message)
+          httpLogger.error('Not Found (404):', data?.Msg || error.message)
           // toast.error('找不到請求的資源')
           break
 
         case 422:
-          console.error('Unprocessable Entity (422):', data?.Msg || error.message)
+          httpLogger.error('Unprocessable Entity (422):', data?.Msg || error.message)
           // toast.error('資料驗證失敗')
           break
 
         case 500:
-          console.error('Internal Server Error (500):', data?.Msg || error.message)
+          httpLogger.error('Internal Server Error (500):', data?.Msg || error.message)
           // toast.error('伺服器發生錯誤，請稍後再試')
           break
 
         default:
-          console.error(`Unexpected Error (${status}):`, data?.Msg || error.message)
+          httpLogger.error(`Unexpected Error (${status}):`, data?.Msg || error.message)
           // toast.error('發生未預期的錯誤')
       }
     } else if (error.request) {
       // 請求已發出但沒有收到回應（網路問題、timeout）
-      console.error('Network Error or Request Timed Out:', error.message)
+      httpLogger.error('Network Error or Request Timed Out:', error.message)
       // toast.error('網路連線異常，請檢查網路設定')
     } else {
       // 其他錯誤（通常是設定問題）
-      console.error('Request Configuration Error:', error.message)
+      httpLogger.error('Request Configuration Error:', error.message)
     }
     // 保持原始錯誤，讓調用方可以根據需要處理
     return Promise.reject(error)
@@ -168,7 +169,7 @@ httpClient.interceptors.response.use(
  *   method: 'GET',
  *   url: '/users'
  * })
- * console.log(users) // User[] - no need to access .data.Data
+ * logger.debug(users) // User[] - no need to access .data.Data
  *
  * // POST request with data
  * const newUser = await request<User>({
@@ -176,13 +177,13 @@ httpClient.interceptors.response.use(
  *   url: '/users',
  *   data: { name: 'John Doe' }
  * })
- * console.log(newUser.id) // Access data directly
+ * logger.debug(newUser.id) // Access data directly
  *
  * // Error handling
  * try {
  *   const user = await request<User>({ url: '/users/999' })
  * } catch (error) {
- *   console.error(error.message) // API error message from response.data.Msg
+ *   logger.error(error.message) // API error message from response.data.Msg
  * }
  * ```
  */

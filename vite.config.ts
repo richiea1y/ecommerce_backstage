@@ -7,9 +7,12 @@ import tailwindcss from '@tailwindcss/vite'
 import ui from '@nuxt/ui/vite'
 
 // Vite 配置文檔：https://vite.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   // 載入環境變數（根據當前模式：development / production）
   const env = loadEnv(mode, process.cwd(), '')
+
+  // 判斷是否為 production 模式（Vite 最佳實踐）
+  const isProduction = mode === 'production'
 
   return {
     // ==================== 靜態資源基礎路徑 ====================
@@ -157,8 +160,17 @@ export default defineConfig(({ mode }) => {
 
       // ==================== esbuild 設定 ====================
       esbuild: {
-        // 生產環境可啟用：移除所有 console.log 和 debugger 語句
-        // drop: ['console', 'debugger'],
+        /**
+         * 生產環境自動移除 console 和 debugger
+         *
+         * drop: 完全移除指定的語句（不留任何程式碼痕跡）
+         * pure: 標記函數為無副作用，允許 tree-shaking 移除
+         *
+         * 注意：這會移除所有 console.*，包括我們的 logger
+         * 但因為 logger 在 production 時 level=1，所以不影響
+         */
+        drop: isProduction ? ['console', 'debugger'] : [],
+        pure: isProduction ? ['console.log', 'console.info', 'console.debug'] : [],
       },
 
       // ==================== CSS 設定 ====================
