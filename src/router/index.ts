@@ -6,7 +6,27 @@ const router = createRouter({
     {
       path: '/',
       redirect: '/main'
-    }
+    },
+    {
+      path: '/login',
+      name: 'Login',
+      component: () => import('@/modules/auth/pages/LoginPage.vue'),
+      meta: {
+        title: 'Login',
+        header: 'Login',
+        requiresAuth: false
+      }
+    },
+    {
+      path: '/main',
+      name: 'main',
+      component: () => import('@/modules/main/pages/HomePage.vue'),
+      meta: {
+        title: 'Main',
+        header: 'Main',
+        requiresAuth: true
+      },
+    },
   ]
 })
 

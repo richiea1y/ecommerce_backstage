@@ -1,13 +1,14 @@
 import axios, {
   AxiosError,
+  AxiosHeaders,
   type AxiosInstance,
   type AxiosRequestConfig,
   type AxiosResponse,
-  // type InternalAxiosRequestConfig,
+  type InternalAxiosRequestConfig,
 } from 'axios'
 import { httpLogger } from '@/shared/utils/logger'
-// import { useUserStore } from '@/stores/user'
-// import router from '@/router'
+import { useUserStore } from '@/stores/useUser'
+import router from '@/router'
 
 /**
  * Standard API response format from backend
@@ -74,6 +75,34 @@ export const httpClient: AxiosInstance = axios.create({
 })
 
 /**
+ * Request interceptor - injects Bearer token and logs metadata
+ */
+httpClient.interceptors.request.use(
+  (config: InternalAxiosRequestConfig) => {
+    const userStore = useUserStore()
+    const token = userStore.token
+
+    if (token) {
+      if (!config.headers) {
+        config.headers = new AxiosHeaders()
+      }
+
+      if (config.headers instanceof AxiosHeaders) {
+        config.headers.set('Authorization', `Bearer ${token}`)
+      } else {
+        ;(config.headers as Record<string, string>).Authorization = `Bearer ${token}`
+      }
+    }
+
+    return config
+  },
+  (error: unknown) => {
+    httpLogger.error(error)
+    return Promise.reject(error)
+  }
+)
+
+/**
  * Response interceptor - 統一回應處理
  */
 httpClient.interceptors.response.use(
@@ -94,16 +123,19 @@ httpClient.interceptors.response.use(
 
         case 401:
           httpLogger.error('Unauthorized (401):', data?.Msg || error.message)
-          // 自動處理登出
-          // const userStore = useUserStore()
-          // userStore.clearUser()
-          // router.push('/login')
-          // toast.error('登入已過期，請重新登入')
+          // Auto-logout: clear user session and redirect to login
+          {
+            const userStore = useUserStore()
+            userStore.clear()
+            router.push('/login')
+            httpLogger.warn('Session expired - redirecting to login')
+          }
           break
 
         case 403:
           httpLogger.error('Forbidden (403):', data?.Msg || error.message)
-          // toast.error('您沒有權限執行此操作')
+          // User is authenticated but lacks permission for this resource
+          httpLogger.warn('Access forbidden - insufficient permissions')
           break
 
         case 404:
