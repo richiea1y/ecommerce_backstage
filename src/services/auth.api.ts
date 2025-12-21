@@ -13,6 +13,7 @@ export const loginRequestSchema = z.object({
   OTP: z.string().length(4, 'OTP must be 4 characters long').meta({ label: 'OTP' }),
 })
 
+
 /** User information data structure */
 export const userProfileSchema = z.object({
   ID: z.number().int().meta({ label: 'User ID' }),
@@ -26,16 +27,24 @@ export const userProfileSchema = z.object({
   Phone: z.string().meta({ label: 'Phone' }),
 })
 
+
+// Create a sanitized user profile schema (without sensitive data)
+export const sanitizedUserProfileSchema = userProfileSchema.omit({
+  Password: true,
+  OTP: true,
+})
+
 /** Login response data structure */
 export const loginResponseSchema = z.object({
   Token: z.string(),
-  Info: userProfileSchema.shape,
+  Info: userProfileSchema,
 })
 
 // ============================== Type Definitions ==============================
 
 export type OTPData = z.infer<typeof OTPDataSchema>
 export type UserProfile = z.infer<typeof userProfileSchema>
+export type SanitizedUserProfile = z.infer<typeof sanitizedUserProfileSchema>
 export type LoginRequest = z.infer<typeof loginRequestSchema>
 export type LoginResponse = z.infer<typeof loginResponseSchema>
 
@@ -54,9 +63,10 @@ export function getOTP(): Promise<OTPData> {
 }
 
 /**
- *
- * @param data
- * @returns
+ * Admin login
+ * @param data Login credentials
+ * @returns Promise resolving to login response with token and user info
+ * @throws Error if the request fails
  */
 export function adminLogin(data: LoginRequest): Promise<LoginResponse> {
   return request<LoginResponse>({
@@ -64,4 +74,27 @@ export function adminLogin(data: LoginRequest): Promise<LoginResponse> {
     method: 'POST',
     data,
   })
+}
+
+// ============================== Factory Functions ==============================
+
+/**
+ * Factory function to create a sanitized user profile from login response
+ * Excludes sensitive fields (Password, OTP) for secure storage
+ * @param response Login response containing user information
+ * @returns Sanitized user profile safe for storage in sessionStorage
+ */
+export function createUserProfile(response: LoginResponse): SanitizedUserProfile {
+  const { Info } = response
+
+  return {
+    ID: Info.ID,
+    DeletedAt: Info.DeletedAt,
+    CreatedAt: Info.CreatedAt,
+    Account: Info.Account,
+    Name: Info.Name,
+    Email: Info.Email,
+    Phone: Info.Phone,
+    // Password and OTP are intentionally excluded for security
+  }
 }
