@@ -37,6 +37,8 @@ __screenshots__/
 
 test-results/
 playwright-report/
+.env.*
+deploy.sh
 
 # Auto-generated type declarations
 auto-imports.d.ts
